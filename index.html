@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大盤利多利空反應追蹤｜金融市場策略雷達</title>
+<style>
+:root{--bg:#0f1420;--card:#1a2233;--card2:#141b2a;--text:#e8ecf4;--muted:#93a0b8;--line:#2a3550;--red:#e5484d;--green:#30a46c;--amber:#f5a524;--blue:#4c9aff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 48px}
+header{padding:10px 0 4px}
+.brand{font-size:13px;color:var(--muted);letter-spacing:.12em}
+h1{font-size:26px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.card h2{font-size:18px;margin:0 0 8px}
+.small{font-size:13px;color:var(--muted)}
+.up{color:var(--red)} .down{color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mkt{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mkt h3{margin:0 0 6px;font-size:16px}
+.big{font-size:24px;font-weight:700}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;margin:6px 0}
+.tag.bull_strong{background:rgba(229,72,77,.18);color:#ff8589}
+.tag.bull_no_reaction{background:rgba(245,165,36,.18);color:#ffb224}
+.tag.distribution{background:rgba(245,165,36,.28);color:#ffb224}
+.tag.bear_strong{background:rgba(48,164,108,.2);color:#4cc38a}
+.tag.bear_no_reaction{background:rgba(76,154,255,.18);color:#7db8ff}
+.tag.rebound{background:rgba(76,154,255,.28);color:#7db8ff}
+.tag.neutral{background:rgba(147,160,184,.18);color:var(--muted)}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--blue);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.scrollx{overflow-x:auto}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;width:150px}
+.chip{opacity:.45;text-decoration:line-through}
+.chip.on{opacity:1;text-decoration:none}
+.err{color:#ff8589;font-size:14px}
+canvas{width:100%;height:auto;display:block}
+.stage{font-weight:700}
+.stage.warn{color:#ffb224}.stage.exhaust{color:#7db8ff}.stage.both{color:#c792ea}.stage.ok{color:#ff8589}
+footer{color:var(--muted);font-size:13px;margin-top:24px}
+@media(max-width:520px){h1{font-size:22px}.big{font-size:21px}input{width:128px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="brand">金融市場策略雷達 <span style="letter-spacing:0">（躺平學習出品）</span></div>
+<h1>大盤利多利空反應追蹤</h1>
+<div class="sub">股價反應跑在基本面之前：利多有反應＝市場認同；利好出盡不漲＝預期可能見頂；利空跌不下去＝賣壓衰竭。</div>
+<div class="sub" id="genAt">資料載入中…</div>
+</header>
+
+<section class="card"><h2>今日總覽</h2><div id="overview">載入中…</div></section>
+
+<section class="card"><h2>六市場反應</h2><div class="grid" id="cards"></div></section>
+
+<section class="card"><h2>反應衰減（近 20 日）</h2>
+<div class="small">單日標籤不夠，看反應是否連續衰減：利多一次比一次推不動＝預期見頂警戒；利空一次比一次跌不下去＝賣壓衰竭。門檻為自訂並公開：後 10 日利多日平均漲幅 &lt; 前 10 日的 70%，或近 20 日利多無反應 ≥3 次，觸發「利好出盡警戒」；利空同理觸發「利空衰竭觀察」。BTC 進行中日K不計入。</div>
+<div id="decaySummary" style="margin:10px 0;font-weight:700"></div>
+<div class="grid" id="decay"></div></section>
+
+<section class="card"><h2>走勢圖與訊號標記</h2>
+<div class="btns" id="mktBtns"></div>
+<div class="btns" id="rangeBtns"></div>
+<div class="btns" id="chips"></div>
+<canvas id="chart" width="920" height="360"></canvas>
+<div class="small">點圖上的標記看當日明細。預設只開四種強訊號，雙邊無反應預設關閉（太頻繁會擠滿畫面），點上方符號可開關。</div>
+<div id="pointDetail" style="margin-top:8px"></div></section>
+
+<section class="card"><h2>歷史查詢</h2>
+<div class="btns">
+<input id="qDate" placeholder="如 2025-01-01 / 20250101 / 2025/1/1">
+<button id="qBtn">查這一天</button>
+</div>
+<div class="small">用上方選定的市場查詢。非交易日自動跳到最近交易日並標明。</div>
+<div id="qResult" style="margin-top:8px"></div></section>
+
+<section class="card"><h2>回測：訊號之後的表現</h2>
+<div class="small">目前市場、目前圖表區間內計算。平均報酬／勝率／樣本數；訊號日彼此重疊，樣本不是獨立事件，勿過度解讀。回測不保證未來。</div>
+<div class="scrollx"><table id="btTable"></table></div>
+<div id="btNote" class="small" style="margin-top:8px"></div></section>
+
+<section class="card"><h2>判讀規則（門檻自訂，公開如下）</h2>
+<div class="small">
+量比＝當日成交量 ÷ 前 20 日平均量。<br>
+● 利多強認同：漲 ≥+1% 且量比 ≥1.2（利多有反應，真金白銀在買）<br>
+▲ 利多無反應警訊：漲 ≥+0.3% 且量比 ≤0.85（漲但量縮，認同度低）<br>
+◆ 出貨警訊：開高 ≥+0.5%、收盤較開盤回落 ≥1%、量比 ≥1.2<br>
+■ 利空強認同：跌 ≤−1% 且量比 ≥1.2（利空有反應，真金白銀在賣）<br>
+▼ 利空無反應：跌 ≤−0.3% 且量比 ≤0.85（跌但量縮，賣壓不積極）<br>
+◆ 開低走高：開低 ≤−0.5%、收盤較開盤拉升 ≥1%、量比 ≥1.2（利空被吸收）<br>
+優先序：出貨／開低走高 ＞ 雙邊強認同 ＞ 雙邊無反應 ＞ 中性。<br>
+台灣加權與櫃買來源無開盤價，不判出貨／開低走高。SOX 無成交量，量以 SOXX 代替。BTC 為 Binance 日K（UTC），進行中當日標明未定案、不計入總覽。
+</div></section>
+
+<footer>資料來源：Yahoo Finance、證交所 FMTQIK、櫃買中心、Binance。盤後資料，非即時行情；每日早上與下午自動更新，排程偶有延遲，頁面上方標明抓取時間。本頁為紀律與判斷整理工具，不構成投資建議。</footer>
+</div>
+
+<script>
+const LABELS={
+ bull_strong:{name:"利多強認同",sym:"●",color:"#e5484d"},
+ bull_no_reaction:{name:"利多無反應警訊",sym:"▲",color:"#f5a524"},
+ distribution:{name:"出貨警訊",sym:"◆",color:"#ffb224"},
+ bear_strong:{name:"利空強認同",sym:"■",color:"#30a46c"},
+ bear_no_reaction:{name:"利空無反應",sym:"▼",color:"#4c9aff"},
+ rebound:{name:"開低走高",sym:"◆",color:"#7db8ff"},
+ neutral:{name:"中性",sym:"·",color:"#93a0b8"}};
+const ORDER=["spx","nasdaq","sox","twse","tpex","btc"];
+const RANGES=[["1M",22],["3M",66],["6M",132],["1Y",252],["2Y",504],["5Y",1260],["全部",1e9]];
+let DATA=null, curMkt="twse", curRange=504;
+const toggles={bull_strong:true,bull_no_reaction:false,distribution:true,bear_strong:true,bear_no_reaction:false,rebound:true};
+let chartPts=[];
+
+function enrich(rows){
+ return rows.map((r,i)=>{
+  const prev=i>0?rows[i-1][2]:null;
+  const chg=prev? (r[2]/prev-1)*100 : null;
+  let vr=null;
+  if(i>=20 && r[3]!=null){
+   let s=0,n=0;
+   for(let j=i-20;j<i;j++){ if(rows[j][3]!=null){s+=rows[j][3];n++;} }
+   if(n>=10 && s>0) vr=r[3]/(s/n);
+  }
+  const openChg=(r[1]!=null&&prev)? (r[1]/prev-1)*100 : null;
+  const closeVsOpen=(r[1]!=null&&r[1]>0)? (r[2]/r[1]-1)*100 : null;
+  let label="neutral";
+  if(chg!=null && vr!=null){
+   if(openChg!=null && openChg>=0.5 && closeVsOpen<=-1 && vr>=1.2) label="distribution";
+   else if(openChg!=null && openChg<=-0.5 && closeVsOpen>=1 && vr>=1.2) label="rebound";
+   else if(chg>=1 && vr>=1.2) label="bull_strong";
+   else if(chg<=-1 && vr>=1.2) label="bear_strong";
+   else if(chg>=0.3 && vr<=0.85) label="bull_no_reaction";
+   else if(chg<=-0.3 && vr<=0.85) label="bear_no_reaction";
+  }
+  return {date:r[0],open:r[1],close:r[2],vol:r[3],chg,vr,label};
+ });
+}
+function fmt(n,d=2){return n==null?"—":n.toLocaleString("zh-TW",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function pct(n){return n==null?"—":(n>0?"+":"")+n.toFixed(2)+"%";}
+function cls(n){return n>0?"up":n<0?"down":"";}
+function volFmt(v){if(v==null)return"—";if(v>=1e8)return (v/1e8).toFixed(2)+" 億";if(v>=1e4)return (v/1e4).toFixed(1)+" 萬";return fmt(v,0);}
+function tagHtml(label,extra=""){const L=LABELS[label];return `<span class="tag ${label}">${L.sym} ${L.name}${extra}</span>`;}
+
+function settledRows(key){
+ const m=DATA.markets[key]; if(!m) return null;
+ let rows=enrich(m.rows);
+ if(key==="btc" && DATA.btc_in_progress) rows=rows.slice(0,-1);
+ return rows;
+}
+function latestInfo(key){
+ const m=DATA.markets[key];
+ if(!m) return {missing:true};
+ const all=enrich(m.rows);
+ if(key==="btc" && DATA.btc_in_progress)
+   return {inProgress:true,latest:all[all.length-1],settled:all[all.length-2]};
+ return {latest:all[all.length-1]};
+}
+
+function renderOverview(){
+ let settled=0,inProg=0,missing=[];
+ const counts={};
+ ORDER.forEach(k=>{
+  const info=latestInfo(k);
+  if(info.missing){missing.push(k);return;}
+  if(info.inProgress){inProg++;return;}
+  settled++; counts[info.latest.label]=(counts[info.latest.label]||0)+1;
+ });
+ const nameOf=k=>({spx:"S&P 500",nasdaq:"Nasdaq",sox:"SOX",twse:"台灣加權",tpex:"櫃買",btc:"BTC"})[k];
+ let parts=Object.keys(counts).map(l=>`${counts[l]} 個${LABELS[l].name}`);
+ let head = settled===6 ? `六市場中：${parts.join("、")}。`
+   : `${settled} 個定案市場中：${parts.join("、")}。`;
+ let extra=`（定案 ${settled}／進行中 ${inProg}／缺失 ${missing.length}`;
+ if(missing.length) extra+=`，缺失：${missing.map(nameOf).join("、")}，未計入`;
+ extra+="）";
+ let btcNote="";
+ const bi=latestInfo("btc");
+ if(bi.inProgress) btcNote=`<div class="small">BTC ${bi.latest.date}（UTC）進行中，未定案：目前 ${pct(bi.latest.chg)}，暫定${LABELS[bi.latest.label].name}，不計入上方計數。</div>`;
+ document.getElementById("overview").innerHTML=`<div style="font-size:17px;font-weight:700">${head}</div><div class="small">${extra}</div>${btcNote}`;
+}
+
+function renderCards(){
+ const el=document.getElementById("cards"); el.innerHTML="";
+ ORDER.forEach(k=>{
+  const m=DATA.markets[k];
+  const div=document.createElement("div"); div.className="mkt";
+  if(!m){div.innerHTML=`<h3>${k}</h3><div class="err">資料缺失（本次抓取失敗）</div>`;el.appendChild(div);return;}
+  const info=latestInfo(k), L=info.latest;
+  const rows=enrich(m.rows);
+  const last10=rows.slice(-10).reverse();
+  let trs=last10.map(r=>`<tr><td>${r.date}</td><td>${fmt(r.close)}</td><td class="${cls(r.chg)}">${pct(r.chg)}</td><td>${r.vr==null?"—":r.vr.toFixed(2)}</td><td>${LABELS[r.label].sym} ${LABELS[r.label].name}</td></tr>`).join("");
+  div.innerHTML=`<h3>${m.name}</h3>
+   <div class="big ${cls(L.chg)}">${fmt(L.close)} <span style="font-size:16px">${pct(L.chg)}</span></div>
+   ${tagHtml(L.label, info.inProgress?"（進行中，未定案）":"")}
+   <div class="small">資料日期 ${L.date}${info.inProgress?"（UTC，進行中）":""}｜量 ${volFmt(L.vol)}｜量比 ${L.vr==null?"—":L.vr.toFixed(2)}</div>
+   ${m.note?`<div class="small">${m.note}</div>`:""}
+   <div class="small">歷史 ${rows[0].date} ～ ${rows[rows.length-1].date}（${rows.length} 日）</div>
+   <details><summary>近 10 日明細</summary><div class="scrollx"><table><tr><th>日期</th><th>收盤</th><th>漲跌</th><th>量比</th><th>標籤</th></tr>${trs}</table></div></details>`;
+  el.appendChild(div);
+ });
+}
+
+function decayOf(rows){
+ const w=rows.slice(-20);
+ if(w.length<20) return null;
+ const stat=arr=>{
+  const bull=arr.filter(r=>r.chg!=null&&r.chg>=0.3);
+  const bear=arr.filter(r=>r.chg!=null&&r.chg<=-0.3);
+  const avg=a=>a.length?a.reduce((s,r)=>s+r.chg,0)/a.length:null;
+  const avgVr=a=>{const v=a.filter(r=>r.vr!=null);return v.length?v.reduce((s,r)=>s+r.vr,0)/v.length:null;};
+  return {bullN:bull.length,bullAvg:avg(bull),bullVr:avgVr(bull),
+          bearN:bear.length,bearAvg:avg(bear),bearVr:avgVr(bear)};
+ };
+ const all=stat(w), first=stat(w.slice(0,10)), second=stat(w.slice(10));
+ const bullNo=w.filter(r=>r.label==="bull_no_reaction").length;
+ const bearNo=w.filter(r=>r.label==="bear_no_reaction").length;
+ const warn=(first.bullAvg!=null&&second.bullAvg!=null&&first.bullN>=2&&second.bullN>=1&&second.bullAvg<first.bullAvg*0.7)||bullNo>=3;
+ const exhaust=(first.bearAvg!=null&&second.bearAvg!=null&&first.bearN>=2&&second.bearN>=1&&Math.abs(second.bearAvg)<Math.abs(first.bearAvg)*0.7)||bearNo>=3;
+ let stage,stageCls;
+ if(all.bullN<2&&all.bearN<2){stage="樣本不足";stageCls="";}
+ else if(warn&&exhaust){stage="雙邊衰減（方向待確認）";stageCls="both";}
+ else if(warn){stage="利好出盡警戒";stageCls="warn";}
+ else if(exhaust){stage="利空衰竭觀察";stageCls="exhaust";}
+ else if(first.bullAvg!=null&&second.bullAvg!=null&&second.bullAvg>=first.bullAvg&&bullNo<=1){stage="利多仍有反應";stageCls="ok";}
+ else {stage="反應趨弱觀察";stageCls="warn";}
+ return {all,first,second,bullNo,bearNo,warn,exhaust,stage,stageCls,from:w[0].date,to:w[w.length-1].date};
+}
+
+function renderDecay(){
+ const el=document.getElementById("decay"); el.innerHTML="";
+ let warnN=0,exhN=0; const warnNames=[],exhNames=[];
+ ORDER.forEach(k=>{
+  const m=DATA.markets[k]; const div=document.createElement("div"); div.className="mkt";
+  if(!m){div.innerHTML=`<h3>${k}</h3><div class="err">資料缺失</div>`;el.appendChild(div);return;}
+  const d=decayOf(settledRows(k));
+  if(!d){div.innerHTML=`<h3>${m.name}</h3><div class="small">樣本不足</div>`;el.appendChild(div);return;}
+  if(d.warn){warnN++;warnNames.push(m.name);}
+  if(d.exhaust){exhN++;exhNames.push(m.name);}
+  const ratio=(a,b)=> (a!=null&&b!=null&&a!==0)? Math.round(Math.abs(b)/Math.abs(a)*100)+"%":"—";
+  div.innerHTML=`<h3>${m.name}</h3>
+   <div class="stage ${d.stageCls}" style="font-size:17px">${d.stage}</div>
+   <div class="small">${d.from} ～ ${d.to}（20 定案日）</div>
+   <div class="small">利多日 ${d.all.bullN} 次，平均 <span class="up">${pct(d.all.bullAvg)}</span>，平均量比 ${d.all.bullVr==null?"—":d.all.bullVr.toFixed(2)}；利多無反應 ${d.bullNo} 次</div>
+   <div class="small">利空日 ${d.all.bearN} 次，平均 <span class="down">${pct(d.all.bearAvg)}</span>，平均量比 ${d.all.bearVr==null?"—":d.all.bearVr.toFixed(2)}；利空無反應 ${d.bearNo} 次</div>
+   <div class="small">後段利多反應為前段 ${ratio(d.first.bullAvg,d.second.bullAvg)}；後段利空反應為前段 ${ratio(d.first.bearAvg,d.second.bearAvg)}</div>`;
+  el.appendChild(div);
+ });
+ document.getElementById("decaySummary").textContent=
+  `觸發利好出盡警戒 ${warnN} 個市場${warnNames.length?"（"+warnNames.join("、")+"）":""}；觸發利空衰竭 ${exhN} 個${exhNames.length?"（"+exhNames.join("、")+"）":""}。警戒是反應變鈍的提醒，不是賣出訊號（見下方回測）。`;
+}
+function rangeRows(){
+ const rows=settledRows(curMkt)||[];
+ return rows.slice(-curRange);
+}
+function renderBtns(){
+ const mb=document.getElementById("mktBtns"); mb.innerHTML="";
+ ORDER.forEach(k=>{
+  const b=document.createElement("button");
+  b.textContent=DATA.markets[k]?DATA.markets[k].name:k;
+  if(k===curMkt)b.className="on";
+  b.onclick=()=>{curMkt=k;renderBtns();renderChart();renderBacktest();};
+  mb.appendChild(b);
+ });
+ const rb=document.getElementById("rangeBtns"); rb.innerHTML="";
+ RANGES.forEach(([name,n])=>{
+  const b=document.createElement("button"); b.textContent=name;
+  if(n===curRange)b.className="on";
+  b.onclick=()=>{curRange=n;renderBtns();renderChart();renderBacktest();};
+  rb.appendChild(b);
+ });
+ const rows=rangeRows();
+ const counts={}; rows.forEach(r=>counts[r.label]=(counts[r.label]||0)+1);
+ const ch=document.getElementById("chips"); ch.innerHTML="";
+ ["bull_strong","bull_no_reaction","distribution","bear_strong","bear_no_reaction","rebound"].forEach(l=>{
+  const b=document.createElement("button");
+  b.className="chip"+(toggles[l]?" on":"");
+  b.innerHTML=`<span style="color:${LABELS[l].color}">${LABELS[l].sym}</span> ${LABELS[l].name}（${counts[l]||0}）`;
+  b.onclick=()=>{toggles[l]=!toggles[l];renderBtns();renderChart();};
+  ch.appendChild(b);
+ });
+ const all=document.createElement("button"); all.textContent="全部顯示";
+ all.onclick=()=>{Object.keys(toggles).forEach(l=>toggles[l]=true);renderBtns();renderChart();};
+ const none=document.createElement("button"); none.textContent="全部隱藏";
+ none.onclick=()=>{Object.keys(toggles).forEach(l=>toggles[l]=false);renderBtns();renderChart();};
+ ch.appendChild(all); ch.appendChild(none);
+}
+
+function renderChart(){
+ const rows=rangeRows();
+ const cv=document.getElementById("chart"), ctx=cv.getContext("2d");
+ const W=cv.width,H=cv.height,padL=8,padR=8,padT=16,padB=26;
+ ctx.clearRect(0,0,W,H); chartPts=[];
+ if(rows.length<2)return;
+ const closes=rows.map(r=>r.close);
+ const min=Math.min(...closes),max=Math.max(...closes),span=(max-min)||1;
+ const x=i=>padL+(W-padL-padR)*i/(rows.length-1);
+ const y=v=>padT+(H-padT-padB)*(1-(v-min)/span);
+ ctx.strokeStyle="#2a3550";ctx.fillStyle="#93a0b8";ctx.font="12px sans-serif";
+ [max,(max+min)/2,min].forEach(v=>{ctx.beginPath();ctx.moveTo(padL,y(v));ctx.lineTo(W-padR,y(v));ctx.stroke();ctx.fillText(fmt(v,0),padL+2,y(v)-3);});
+ ctx.fillText(rows[0].date,padL,H-8);
+ const last=rows[rows.length-1].date;
+ ctx.fillText(last,W-padR-ctx.measureText(last).width,H-8);
+ ctx.strokeStyle="#e8ecf4";ctx.lineWidth=1.6;ctx.beginPath();
+ rows.forEach((r,i)=>{i?ctx.lineTo(x(i),y(r.close)):ctx.moveTo(x(i),y(r.close));});
+ ctx.stroke();ctx.lineWidth=1;
+ rows.forEach((r,i)=>{
+  if(r.label==="neutral"||!toggles[r.label])return;
+  const px=x(i),py=y(r.close);
+  ctx.fillStyle=LABELS[r.label].color;ctx.font="13px sans-serif";ctx.textAlign="center";
+  ctx.fillText(LABELS[r.label].sym,px,py-8);
+  chartPts.push({x:px,y:py,r});
+ });
+ ctx.textAlign="left";
+}
+document.getElementById("chart").addEventListener("click",e=>{
+ const cv=e.target,rect=cv.getBoundingClientRect();
+ const mx=(e.clientX-rect.left)*cv.width/rect.width;
+ const my=(e.clientY-rect.top)*cv.height/rect.height;
+ let best=null,bd=1e9;
+ chartPts.forEach(p=>{const d=(p.x-mx)**2+(p.y-my)**2;if(d<bd){bd=d;best=p;}});
+ const el=document.getElementById("pointDetail");
+ if(best&&bd<900){const r=best.r;
+  el.innerHTML=`<b>${r.date}</b> 收盤 ${fmt(r.close)} <span class="${cls(r.chg)}">${pct(r.chg)}</span> 量比 ${r.vr==null?"—":r.vr.toFixed(2)} ${tagHtml(r.label)}`;
+ } else el.innerHTML="";
+});
+
+function parseDate(s){
+ s=s.trim(); let m;
+ if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)){}
+ else if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/)){}
+ else if(m=s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/)){}
+ else return null;
+ const y=+m[1],mo=+m[2],d=+m[3];
+ const dt=new Date(Date.UTC(y,mo-1,d));
+ if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return "invalid";
+ return `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+function fwd(rows,i,n){return i+n<rows.length?(rows[i+n].close/rows[i].close-1)*100:null;}
+document.getElementById("qBtn").onclick=()=>{
+ const el=document.getElementById("qResult");
+ const parsed=parseDate(document.getElementById("qDate").value);
+ if(!parsed){el.innerHTML=`<span class="err">日期格式看不懂，請用 2025-01-01、20250101 或 2025/1/1。</span>`;return;}
+ if(parsed==="invalid"){el.innerHTML=`<span class="err">這個日期不存在，請檢查年月日。</span>`;return;}
+ const rows=settledRows(curMkt)||[];
+ if(!rows.length){el.innerHTML=`<span class="err">此市場資料缺失。</span>`;return;}
+ if(parsed<rows[0].date||parsed>rows[rows.length-1].date){
+  el.innerHTML=`<span class="err">超出資料範圍（${rows[0].date} ～ ${rows[rows.length-1].date}）。</span>`;return;}
+ let i=rows.findIndex(r=>r.date>=parsed);
+ const r=rows[i];
+ const jumped=r.date!==parsed?`（${parsed} 非交易日，跳到最近交易日）`:"";
+ const fw=[1,3,5,10,20].map(n=>{const v=fwd(rows,i,n);return `後${n}日 <span class="${cls(v)}">${pct(v)}</span>`;}).join("｜");
+ el.innerHTML=`<b>${DATA.markets[curMkt].name} ${r.date}</b>${jumped}<br>收盤 ${fmt(r.close)} <span class="${cls(r.chg)}">${pct(r.chg)}</span>｜量 ${volFmt(r.vol)}｜量比 ${r.vr==null?"—":r.vr.toFixed(2)} ${tagHtml(r.label)}<br><span class="small">${fw}</span>`;
+};
+
+function backtest(rows,predicate){
+ const idx=[]; rows.forEach((r,i)=>{if(predicate(r,i))idx.push(i);});
+ const horizons=[1,3,5,10,20];
+ const cells=horizons.map(n=>{
+  const vals=idx.map(i=>fwd(rows,i,n)).filter(v=>v!=null);
+  if(!vals.length)return {n:0};
+  const avg=vals.reduce((s,v)=>s+v,0)/vals.length;
+  const win=vals.filter(v=>v>0).length/vals.length*100;
+  return {avg,win,n:vals.length};
+ });
+ return {count:idx.length,cells};
+}
+function renderBacktest(){
+ const rows=rangeRows();
+ const t=document.getElementById("btTable");
+ const horizons=[1,3,5,10,20];
+ let html=`<tr><th>訊號（${DATA.markets[curMkt]?DATA.markets[curMkt].name:curMkt}）</th><th>次數</th>`+
+  horizons.map(n=>`<th>後${n}日 平均/勝率 (n)</th>`).join("")+"</tr>";
+ const rowHtml=(name,bt)=>{
+  return `<tr><td>${name}</td><td>${bt.count}</td>`+bt.cells.map(c=>
+   c.n?`<td><span class="${cls(c.avg)}">${pct(c.avg)}</span> / ${c.win.toFixed(0)}% (${c.n})</td>`:"<td>—</td>").join("")+"</tr>";
+ };
+ ["bull_strong","bull_no_reaction","distribution","bear_strong","bear_no_reaction","rebound","neutral"].forEach(l=>{
+  html+=rowHtml(`${LABELS[l].sym} ${LABELS[l].name}`,backtest(rows,r=>r.label===l));
+ });
+ const full=settledRows(curMkt)||[];
+ const offset=full.length-rows.length;
+ html+=rowHtml("利好出盡警戒日（近20日）",backtest(rows,(r,i)=>{
+  const d=decayOf(full.slice(0,offset+i+1)); return d&&d.warn;
+ }));
+ html+=rowHtml("基準（全部交易日）",backtest(rows,()=>true));
+ t.innerHTML=html;
+ document.getElementById("btNote").textContent=
+  "摘要只引用樣本 ≥10 的訊號；小樣本（尤其出貨／開低走高）勿過度解讀。警戒日為連續狀態，樣本高度重疊。";
+}
+
+fetch("data.json").then(r=>r.json()).then(d=>{
+ DATA=d;
+ document.getElementById("genAt").textContent=
+  `資料抓取時間 ${d.generated_at}（${d.generated_at_tz}）｜每日早上與下午自動更新，非即時行情`;
+ renderOverview(); renderCards(); renderDecay(); renderBtns(); renderChart(); renderBacktest();
+}).catch(e=>{
+ document.getElementById("overview").innerHTML=`<span class="err">資料載入失敗，請稍後重新整理。</span>`;
+});
+</script>
+</body>
+</html>
