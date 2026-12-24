@@ -54,7 +54,7 @@ footer{color:var(--muted);font-size:13px;margin-top:24px}
 <header>
 <div class="brand">金融市場策略雷達 <span style="letter-spacing:0">（躺平學習出品）</span></div>
 <h1>大盤利多利空反應追蹤</h1>
-<div class="sub">股價反應跑在基本面之前：利多有反應＝市場認同；利好出盡不漲＝預期可能見頂；利空跌不下去＝賣壓衰竭。</div>
+<div class="sub">股價反應跑在基本面之前：利多有反應＝市場認同；利好出盡不漲＝反應變鈍（是否見頂，分段驗證不穩定）；利空跌不下去＝賣壓變鈍。本站標籤是當天反應的描述，不是漲跌預測。</div>
 <div class="sub" id="genAt">資料載入中…</div>
 </header>
 
@@ -63,7 +63,8 @@ footer{color:var(--muted);font-size:13px;margin-top:24px}
 <section class="card"><h2>六市場反應</h2><div class="grid" id="cards"></div></section>
 
 <section class="card"><h2>反應衰減（近 20 日）</h2>
-<div class="small">單日標籤不夠，看反應是否連續衰減：利多一次比一次推不動＝預期見頂警戒；利空一次比一次跌不下去＝賣壓衰竭。門檻為自訂並公開：後 10 日利多日平均漲幅 &lt; 前 10 日的 70%，或近 20 日利多無反應 ≥3 次，觸發「利好出盡警戒」；利空同理觸發「利空衰竭觀察」。BTC 進行中日K不計入。</div>
+<div class="small">單日標籤不夠，看反應是否連續衰減：利多一次比一次推不動＝反應變鈍；利空一次比一次跌不下去＝賣壓變鈍。門檻為自訂並公開：後 10 日利多日平均漲幅 &lt; 前 10 日的 70%，或近 20 日利多無反應 ≥3 次，觸發「利好出盡警戒」；利空同理觸發「利空衰竭觀察」。BTC 進行中日K不計入。<br>
+<b>實證提醒（2026-12-24 分段驗證）：</b>警戒日後 20 日超額前半多為負、後半六市場全為正，方向不穩定；警戒歷史上占各市場 27%～77% 的日子（見各卡），是常見狀態、不是稀有警報。警戒描述的是反應變鈍，不能解讀為見頂或賣出訊號。</div>
 <div id="decaySummary" style="margin:10px 0;font-weight:700"></div>
 <div class="grid" id="decay"></div></section>
 
@@ -72,7 +73,7 @@ footer{color:var(--muted);font-size:13px;margin-top:24px}
 <div class="btns" id="rangeBtns"></div>
 <div class="btns" id="chips"></div>
 <canvas id="chart" width="920" height="360"></canvas>
-<div class="small">點圖上的標記看當日明細。預設只開四種強訊號，雙邊無反應預設關閉（太頻繁會擠滿畫面），點上方符號可開關。</div>
+<div class="small">點圖上的標記看當日明細。預設只開四種強訊號，雙邊無反應預設關閉（太頻繁會擠滿畫面），點上方符號可開關。◆ 出貨／開低走高全期次數很少（最多 SOX 35／26 次），樣本不足，僅作型態描述、勿當強訊號。</div>
 <div id="pointDetail" style="margin-top:8px"></div></section>
 
 <section class="card"><h2>歷史查詢</h2>
@@ -84,21 +85,27 @@ footer{color:var(--muted);font-size:13px;margin-top:24px}
 <div id="qResult" style="margin-top:8px"></div></section>
 
 <section class="card"><h2>回測：訊號之後的表現</h2>
-<div class="small">目前市場、目前圖表區間內計算。平均報酬／勝率／樣本數；訊號日彼此重疊，樣本不是獨立事件，勿過度解讀。回測不保證未來。</div>
+<div class="small">目前市場、目前圖表區間內計算。平均報酬／勝率／樣本數；訊號日彼此重疊，樣本不是獨立事件，勿過度解讀。回測不保證未來。最右兩欄為全歷史切前半／後半的後 20 日超額（訊號平均 − 同段基準，百分點），用來看方向穩不穩定：多數訊號兩段方向不一致，勿只看全期平均。</div>
 <div class="scrollx"><table id="btTable"></table></div>
 <div id="btNote" class="small" style="margin-top:8px"></div></section>
 
 <section class="card"><h2>判讀規則（門檻自訂，公開如下）</h2>
 <div class="small">
 量比＝當日成交量 ÷ 前 20 日平均量。<br>
-● 利多強認同：漲 ≥+1% 且量比 ≥1.2（利多有反應，真金白銀在買）<br>
-▲ 利多無反應警訊：漲 ≥+0.3% 且量比 ≤0.85（漲但量縮，認同度低）<br>
-◆ 出貨警訊：開高 ≥+0.5%、收盤較開盤回落 ≥1%、量比 ≥1.2<br>
-■ 利空強認同：跌 ≤−1% 且量比 ≥1.2（利空有反應，真金白銀在賣）<br>
-▼ 利空無反應：跌 ≤−0.3% 且量比 ≤0.85（跌但量縮，賣壓不積極）<br>
-◆ 開低走高：開低 ≤−0.5%、收盤較開盤拉升 ≥1%、量比 ≥1.2（利空被吸收）<br>
+● 利多強認同：漲 ≥+1% 且量比 ≥1.2（利多有反應，真金白銀在買）。之後表現因市場而異：S&amp;P 500／Nasdaq 歷史後 5／20 日平均落後基準，SOX／台股領先；勿當追價訊號。<br>
+▲ 利多無反應警訊：漲 ≥+0.3% 且量比 ≤0.85（漲但量縮，認同度低）。後續方向分段不穩定，台股此訊號後反而領先基準，不必然走弱。<br>
+◆ 出貨警訊：開高 ≥+0.5%、收盤較開盤回落 ≥1%、量比 ≥1.2（樣本不足：全期 S&amp;P 500 4 次、Nasdaq 7 次、SOX 35 次，且 SOX 分段翻向）<br>
+■ 利空強認同：跌 ≤−1% 且量比 ≥1.2（利空有反應，真金白銀在賣）。股票指數歷史上此日後 20 日多為反彈超額，勿解讀為續跌；BTC 不穩定。<br>
+▼ 利空無反應：跌 ≤−0.3% 且量比 ≤0.85（跌但量縮，賣壓不積極）。後續方向分段不穩定，不必然反彈。<br>
+◆ 開低走高：開低 ≤−0.5%、收盤較開盤拉升 ≥1%、量比 ≥1.2（利空被吸收；樣本不足：全期 S&amp;P 500 2 次、Nasdaq 11 次、SOX 26 次，且 SOX 分段翻向）<br>
 優先序：出貨／開低走高 ＞ 雙邊強認同 ＞ 雙邊無反應 ＞ 中性。<br>
 台灣加權與櫃買來源無開盤價，不判出貨／開低走高。SOX 無成交量，量以 SOXX 代替。BTC 為 Binance 日K（UTC），進行中當日標明未定案、不計入總覽。
+</div></section>
+
+<section class="card"><h2>前瞻登記（樣本外驗證中）</h2>
+<div class="small">
+門檻是訂定時看過歷史的自訂值，歷史回測與分段驗證都不能證明預測力。2026-12-24 起凍結門檻 v1，逐日登記六市場標籤與警戒狀態，滿 20 交易日自動結算——這才是真正的樣本外驗證。起始批 6 筆（凍結日已定案的最新日），之後每日登記新定案日；結算結果累積達判定門檻（至少 12 個月）後才公布結論，期間本站不宣稱訊號有效。<br>
+事前宣告兩條假設：①股票指數 ■ 利空強認同後 20 日超額 &gt; 0（歷史上偏反彈）；②利好出盡警戒首次觸發（episode 起點）後 20 日超額 &lt; 0。其餘訊號列探索性，不下結論。
 </div></section>
 
 <footer>資料來源：Yahoo Finance、證交所 FMTQIK、櫃買中心、Binance。盤後資料，非即時行情；每日早上與下午自動更新，排程偶有延遲，頁面上方標明抓取時間。本頁為紀律與判斷整理工具，不構成投資建議。</footer>
@@ -233,6 +240,19 @@ function decayOf(rows){
  return {all,first,second,bullNo,bearNo,warn,exhaust,stage,stageCls,from:w[0].date,to:w[w.length-1].date};
 }
 
+const freqCache={};
+function histFreq(key){
+ if(freqCache[key])return freqCache[key];
+ const rows=settledRows(key)||[];
+ let warnN=0,exhN=0,n=0;
+ for(let i=20;i<rows.length;i++){
+  const d=decayOf(rows.slice(0,i+1));
+  if(!d)continue;
+  n++; if(d.warn)warnN++; if(d.exhaust)exhN++;
+ }
+ const f=n?{warn:Math.round(warnN/n*100),exhaust:Math.round(exhN/n*100)}:null;
+ freqCache[key]=f; return f;
+}
 function renderDecay(){
  const el=document.getElementById("decay"); el.innerHTML="";
  let warnN=0,exhN=0; const warnNames=[],exhNames=[];
@@ -249,7 +269,8 @@ function renderDecay(){
    <div class="small">${d.from} ～ ${d.to}（20 定案日）</div>
    <div class="small">利多日 ${d.all.bullN} 次，平均 <span class="up">${pct(d.all.bullAvg)}</span>，平均量比 ${d.all.bullVr==null?"—":d.all.bullVr.toFixed(2)}；利多無反應 ${d.bullNo} 次</div>
    <div class="small">利空日 ${d.all.bearN} 次，平均 <span class="down">${pct(d.all.bearAvg)}</span>，平均量比 ${d.all.bearVr==null?"—":d.all.bearVr.toFixed(2)}；利空無反應 ${d.bearNo} 次</div>
-   <div class="small">後段利多反應為前段 ${ratio(d.first.bullAvg,d.second.bullAvg)}；後段利空反應為前段 ${ratio(d.first.bearAvg,d.second.bearAvg)}</div>`;
+   <div class="small">後段利多反應為前段 ${ratio(d.first.bullAvg,d.second.bullAvg)}；後段利空反應為前段 ${ratio(d.first.bearAvg,d.second.bearAvg)}</div>
+   ${(()=>{const f=histFreq(k);return f?`<div class="small">歷史觸發頻率：警戒占 ${f.warn}% 日子、衰竭占 ${f.exhaust}% 日子（常見狀態，非稀有警報）</div>`:"";})()}`;
   el.appendChild(div);
  });
  document.getElementById("decaySummary").textContent=
@@ -371,28 +392,46 @@ function backtest(rows,predicate){
  });
  return {count:idx.length,cells};
 }
+function splitExcess20(predicate){
+ // 全歷史可判讀日（暖身 20 日後）切前半/後半，後20日超額 vs 同段基準
+ const full=settledRows(curMkt)||[];
+ const readable=[]; for(let i=20;i<full.length;i++)readable.push(i);
+ const mid=Math.floor(readable.length/2);
+ const halves=[readable.slice(0,mid),readable.slice(mid)];
+ return halves.map(idxs=>{
+  const base=idxs.map(i=>fwd(full,i,20)).filter(v=>v!=null);
+  const sig=idxs.filter(i=>predicate(full[i],i)).map(i=>fwd(full,i,20)).filter(v=>v!=null);
+  if(!base.length||!sig.length)return null;
+  const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+  return {excess:avg(sig)-avg(base),n:sig.length};
+ });
+}
 function renderBacktest(){
  const rows=rangeRows();
  const t=document.getElementById("btTable");
  const horizons=[1,3,5,10,20];
  let html=`<tr><th>訊號（${DATA.markets[curMkt]?DATA.markets[curMkt].name:curMkt}）</th><th>次數</th>`+
-  horizons.map(n=>`<th>後${n}日 平均/勝率 (n)</th>`).join("")+"</tr>";
- const rowHtml=(name,bt)=>{
+  horizons.map(n=>`<th>後${n}日 平均/勝率 (n)</th>`).join("")+
+  "<th>前半後20日超額 (n)</th><th>後半後20日超額 (n)</th></tr>";
+ const splitCell=s=>s?`<td><span class="${cls(s.excess)}">${s.excess>0?"+":""}${s.excess.toFixed(2)}</span> (${s.n})</td>`:"<td>—</td>";
+ const rowHtml=(name,bt,split)=>{
   return `<tr><td>${name}</td><td>${bt.count}</td>`+bt.cells.map(c=>
-   c.n?`<td><span class="${cls(c.avg)}">${pct(c.avg)}</span> / ${c.win.toFixed(0)}% (${c.n})</td>`:"<td>—</td>").join("")+"</tr>";
+   c.n?`<td><span class="${cls(c.avg)}">${pct(c.avg)}</span> / ${c.win.toFixed(0)}% (${c.n})</td>`:"<td>—</td>").join("")+
+   (split?split.map(splitCell).join(""):"<td>—</td><td>—</td>")+"</tr>";
  };
  ["bull_strong","bull_no_reaction","distribution","bear_strong","bear_no_reaction","rebound","neutral"].forEach(l=>{
-  html+=rowHtml(`${LABELS[l].sym} ${LABELS[l].name}`,backtest(rows,r=>r.label===l));
+  html+=rowHtml(`${LABELS[l].sym} ${LABELS[l].name}`,backtest(rows,r=>r.label===l),
+   splitExcess20(r=>r.label===l));
  });
  const full=settledRows(curMkt)||[];
  const offset=full.length-rows.length;
- html+=rowHtml("利好出盡警戒日（近20日）",backtest(rows,(r,i)=>{
-  const d=decayOf(full.slice(0,offset+i+1)); return d&&d.warn;
- }));
- html+=rowHtml("基準（全部交易日）",backtest(rows,()=>true));
+ const warnPred=(r,i)=>{const d=decayOf(full.slice(0,i+1));return !!(d&&d.warn);};
+ html+=rowHtml("利好出盡警戒日（近20日）",backtest(rows,(r,i)=>warnPred(r,offset+i)),
+  splitExcess20(warnPred));
+ html+=rowHtml("基準（全部交易日）",backtest(rows,()=>true),null);
  t.innerHTML=html;
  document.getElementById("btNote").textContent=
-  "摘要只引用樣本 ≥10 的訊號；小樣本（尤其出貨／開低走高）勿過度解讀。警戒日為連續狀態，樣本高度重疊。";
+  "摘要只引用樣本 ≥10 的訊號；小樣本（尤其出貨／開低走高）勿過度解讀。警戒日為連續狀態，樣本高度重疊。前/後半超額為全歷史分段（2026-12-24 驗證）：多數訊號兩段方向不一致，警戒後半六市場全為正超額，勿把警戒解讀為見頂訊號。";
 }
 
 fetch("data.json").then(r=>r.json()).then(d=>{
