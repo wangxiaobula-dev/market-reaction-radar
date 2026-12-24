@@ -46,6 +46,8 @@ canvas{width:100%;height:auto;display:block}
 .stage{font-weight:700}
 .stage.warn{color:#ffb224}.stage.exhaust{color:#7db8ff}.stage.both{color:#c792ea}.stage.ok{color:#ff8589}
 footer{color:var(--muted);font-size:13px;margin-top:24px}
+#btTable.hideSeg .seg{display:none}
+@media(max-width:640px){#btTable{font-size:11px}#btTable th,#btTable td{padding:4px 3px;white-space:normal;word-break:break-word}#btTable th:first-child,#btTable td:first-child{min-width:64px}}
 @media(max-width:520px){h1{font-size:22px}.big{font-size:21px}input{width:128px}}
 </style>
 </head>
@@ -86,6 +88,7 @@ footer{color:var(--muted);font-size:13px;margin-top:24px}
 
 <section class="card"><h2>回測：訊號之後的表現</h2>
 <div class="small">目前市場、目前圖表區間內計算。平均報酬／勝率／樣本數；訊號日彼此重疊，樣本不是獨立事件，勿過度解讀。回測不保證未來。最右兩欄為全歷史切前半／後半的後 20 日超額（訊號平均 − 同段基準，百分點），用來看方向穩不穩定：多數訊號兩段方向不一致，勿只看全期平均。</div>
+<div class="btns"><button id="segToggle" aria-pressed="true">顯示分段超額</button></div>
 <div class="scrollx"><table id="btTable"></table></div>
 <div id="btNote" class="small" style="margin-top:8px"></div></section>
 
@@ -412,12 +415,12 @@ function renderBacktest(){
  const horizons=[1,3,5,10,20];
  let html=`<tr><th>訊號（${DATA.markets[curMkt]?DATA.markets[curMkt].name:curMkt}）</th><th>次數</th>`+
   horizons.map(n=>`<th>後${n}日 平均/勝率 (n)</th>`).join("")+
-  "<th>前半後20日超額 (n)</th><th>後半後20日超額 (n)</th></tr>";
- const splitCell=s=>s?`<td><span class="${cls(s.excess)}">${s.excess>0?"+":""}${s.excess.toFixed(2)}</span> (${s.n})</td>`:"<td>—</td>";
+  "<th class=\"seg\">前半後20日超額 (n)</th><th class=\"seg\">後半後20日超額 (n)</th></tr>";
+ const splitCell=s=>s?`<td class="seg"><span class="${cls(s.excess)}">${s.excess>0?"+":""}${s.excess.toFixed(2)}</span> (${s.n})</td>`:"<td class=\"seg\">—</td>";
  const rowHtml=(name,bt,split)=>{
   return `<tr><td>${name}</td><td>${bt.count}</td>`+bt.cells.map(c=>
    c.n?`<td><span class="${cls(c.avg)}">${pct(c.avg)}</span> / ${c.win.toFixed(0)}% (${c.n})</td>`:"<td>—</td>").join("")+
-   (split?split.map(splitCell).join(""):"<td>—</td><td>—</td>")+"</tr>";
+   (split?split.map(splitCell).join(""):"<td class=\"seg\">—</td><td class=\"seg\">—</td>")+"</tr>";
  };
  ["bull_strong","bull_no_reaction","distribution","bear_strong","bear_no_reaction","rebound","neutral"].forEach(l=>{
   html+=rowHtml(`${LABELS[l].sym} ${LABELS[l].name}`,backtest(rows,r=>r.label===l),
@@ -433,6 +436,17 @@ function renderBacktest(){
  document.getElementById("btNote").textContent=
   "摘要只引用樣本 ≥10 的訊號；小樣本（尤其出貨／開低走高）勿過度解讀。警戒日為連續狀態，樣本高度重疊。前/後半超額為全歷史分段（2026-12-24 驗證）：多數訊號兩段方向不一致，警戒後半六市場全為正超額，勿把警戒解讀為見頂訊號。";
 }
+
+// 分段超額兩欄切換：桌面預設顯示，手機（≤640px）預設隱藏，點按鈕展開/收起
+(function(){
+ const btn=document.getElementById("segToggle"),tbl=document.getElementById("btTable");
+ let show=window.innerWidth>640;
+ const apply=()=>{tbl.classList.toggle("hideSeg",!show);btn.classList.toggle("on",show);
+  btn.setAttribute("aria-pressed",show?"true":"false");
+  btn.textContent=show?"隱藏分段超額":"顯示分段超額";};
+ btn.onclick=()=>{show=!show;apply();};
+ apply();
+})();
 
 fetch("data.json").then(r=>r.json()).then(d=>{
  DATA=d;
